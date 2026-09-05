@@ -1,0 +1,214 @@
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.container{
+    flex:1;
+}
+.navbar{
+    height: 5rem;
+    background-color: white;
+}
+.fa-regular{
+    color:#fe424d;
+    font-size: 2rem;
+}
+.nav-link{
+    color:#222222 !important;
+}
+
+/*footer*/
+.f-info-links a{
+    text-decoration:none;
+    color:#222222;
+}
+
+.f-info-links a:hover{
+    text-decoration:underline;
+}
+.f-info-links,.f-info-socials,.f-info-brand{
+    width: 100%;
+    align-items: center;
+    justify-content: center;    
+}
+
+.f-info-socials i{
+  margin-right:1rem;
+  font-size: 1.2rem;
+}
+
+.f-info{
+     height: 8rem;
+    display: flex;
+    background-color: #ebebeb;
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+   
+}
+/* cards */
+.listing-card{
+    border:none !important;
+    margin-bottom: 3rem;
+}
+.card-img-top{
+    border-radius: 1rem !important;
+    width:100% !important;
+    object-fit: cover !important;
+}
+.card-body{
+    padding: 0 !important;
+}
+.card-text{
+    font-weight: 400;
+}
+.listing-link{
+    text-decoration: none;
+}
+
+/* Card Effect */
+.card-img-overlay{
+    opacity: 0;
+}
+.card-img-overlay:hover{
+    opacity: 0.2;
+    background-color: white;
+}
+
+/* New Page */
+.add-btn{
+    background-color: #fe424d !important;
+    border: none !important;
+}
+
+/* Edit Page */
+.edit-btn{
+    background-color: #fe424d !important;
+    border: none !important;
+}
+
+/* Show Page */
+.show-img{
+     height:30vh;
+}
+.show-card{
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.listing-img {
+    height: 150px;       /* apni requirement ke hisab se change kar sakti ho */
+    object-fit: cover;   /* image stretch nahi hogi, proper crop hogi */
+}
+
+/* Map */
+#map{
+    height: 400px;
+    width : 100%;
+
+
+}
+
+
+
+
+/* =========================
+   Mobile Responsive
+   ========================= */
+
+@media (max-width: 768px) {
+
+    /* Navbar */
+    .navbar {
+        height: auto;
+        min-height: 5rem;
+        padding: 10px 15px;
+    }
+
+    /* Search bar */
+    .search-inp {
+        width: 160px !important;
+    }
+
+    .search-btn {
+        padding: 8px 12px !important;
+    }
+
+    /* Filters / Categories */
+    #filters {
+        display: flex;
+        overflow-x: auto;
+        white-space: nowrap;
+        gap: 20px;
+        padding: 10px 5px;
+    }
+
+    #filters::-webkit-scrollbar {
+        display: none;
+    }
+
+    .filter {
+        flex: 0 0 auto;
+    }
+
+    /* Listing cards */
+    .listing-card {
+        width: 100% !important;
+        margin-bottom: 2rem;
+    }
+
+    .listing-img {
+        height: 200px;
+        object-fit: cover;
+    }
+
+    .card-img-top {
+        width: 100% !important;
+        object-fit: cover !important;
+    }
+
+    /* Show page */
+    .show-card {
+        width: 100% !important;
+        margin-left: 0 !important;
+    }
+
+    .show-img {
+        height: 250px;
+    }
+
+    /* Map */
+    #map {
+        width: 100%;
+        height: 300px;
+    }
+
+    /* Footer */
+    .f-info {
+        height: auto;
+        padding: 20px 10px;
+    }
+}
+
+
+/* Small Mobile */
+@media (max-width: 480px) {
+
+    .search-inp {
+        width: 150px !important;
+    }
+
+    .search-btn {
+        padding: 7px 10px !important;
+    }
+
+    .listing-img {
+        height: 220px;
+    }
+
+    .show-img {
+        height: 230px;
+    }
+}
