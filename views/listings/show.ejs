@@ -90,15 +90,6 @@
     </div>
    <div class="col-8 offset-3 mb-3">
     <h3>Where you'll be</h3>
-    <% if(listing.geometry && listing.geometry.coordinates && listing.geometry.coordinates.length===2){ %><div id="map"></div><% }else{ %><p>Map unavailable for this listing.</p><% } %>
+    <% if(listing.geometry && listing.geometry.coordinates && listing.geometry.coordinates.length===2){ %><p>Illustrative coordinates: <%= listing.geometry.coordinates[1] %>, <%= listing.geometry.coordinates[0] %> (live map disabled).</p><% }else{ %><p>Location coordinates unavailable.</p><% } %>
     </div>
 </div>
-
-
-<script>
-    const listingCoordinates = <%- JSON.stringify(
-        listing.geometry ? listing.geometry.coordinates : null
-    ) %>;
-</script>
-
-<script src="/js/map.js"></script>

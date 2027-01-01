@@ -8,7 +8,8 @@
   "scripts": {
     "start": "node app.js",
     "dev": "nodemon app.js",
-    "test": "node tests/config-smoke.js && node tests/demo-dom.js"
+    "test": "node tests/config-smoke.js && node tests/demo-dom.js && node tests/full-guard.js",
+    "seed:portfolio": "node init/portfolio.js"
   },
   "keywords": [],
   "author": "",

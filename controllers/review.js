@@ -6,6 +6,8 @@ const ExpressError = require("../utils/ExpressError");
 module.exports.createReview =  async(req , res) => {
    let listing = await Listing.findById(req.params.id);
    if(!listing) throw new ExpressError(404,"Listing not found.");
+   if(await Review.countDocuments({author:req.user._id})>=20) throw new ExpressError(429,'Demo review limit reached.');
+   if(listing.reviews.length>=30) throw new ExpressError(429,'Listing review limit reached.');
    let newReview = new Review(req.body.review);
    newReview.author = req.user._id;
    //console.log(newReview);

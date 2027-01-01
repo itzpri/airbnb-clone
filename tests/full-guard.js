@@ -1,0 +1,20 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {allowedInvite,demoIdentity}=require('../portfolio-guard');
+const {uploadsEnabled,uploadImage,validImage}=require('../cloudConfig');
+const {listingSchema}=require('../schema');
+(async()=>{
+ assert.equal(demoIdentity('demo-test-user'),'demo-test-user@example.invalid');
+ for(const name of ['actual@example.com','Princy','demo-X','demo-a','demo-foo@bar.com'])assert.equal(demoIdentity(name),null);
+ assert.equal(allowedInvite('fictional-test','fictional-test'),true);
+ assert.equal(allowedInvite('wrong','fictional-test'),false);
+ assert.equal(allowedInvite({},'fictional-test'),false);
+ assert.equal(uploadsEnabled,false);
+ await assert.rejects(async()=>uploadImage(null),/disabled/);
+ assert.equal(validImage({buffer:Buffer.alloc(12),mimetype:'image/png'}),false);
+ const data={listing:{title:'Fictional stay',description:'Demo only',price:100,location:'Imaginary city',country:'Fictional',sampleImage:'city',latitude:0,longitude:0}};
+ assert.equal(listingSchema.validate(data).error,undefined);
+ assert.ok(listingSchema.validate({listing:{...data.listing,sampleImage:'https://other.example/image'}}).error);
+ assert.ok(listingSchema.validate({listing:{...data.listing,latitude:91}}).error);
+ console.log('PASS: invited fictional-identity guard, Cloudinary disabled, local illustration allowlist, coordinate validation.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

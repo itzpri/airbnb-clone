@@ -5,8 +5,8 @@ const path = require('node:path');
 const app = express();
 const mode = process.env.APP_MODE || 'demo';
 app.disable('x-powered-by');
-const required = ['SESSION_SECRET','CLOUD_NAME','CLOUD_API_KEY','CLOUD_API_SECRET'];
-const configured = !!((process.env.MONGODB_URI || process.env.ATLASDB_URL) && required.every(k=>!!process.env[k]) && process.env.SESSION_SECRET.length>=32);
+const required = ['SESSION_SECRET','SESSION_STORE_SECRET','DEMO_SIGNUP_SECRET'];
+const configured = !!((process.env.MONGODB_URI || process.env.ATLASDB_URL) && process.env.DB_NAME==='wanderlust_portfolio' && required.every(k=>typeof process.env[k]==='string' && process.env[k].length>=32) && new Set(required.map(k=>process.env[k])).size===required.length);
 app.get('/health', (_req,res)=>{
   const ok=mode==='demo'||(mode==='full'&&configured);
   res.status(ok?200:503).json({ok,mode,configured:mode==='demo'||configured,databaseVerified:false});

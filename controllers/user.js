@@ -1,4 +1,5 @@
 const User = require("../models/user");
+const {allowedInvite,demoIdentity}=require("../portfolio-guard");
 
 module.exports.renderSignupForm = (req, res) => {
     res.render("users/signup.ejs");
@@ -6,11 +7,10 @@ module.exports.renderSignupForm = (req, res) => {
 
 module.exports.signup = async (req, res, next) => {
     try {
-        let { username, email, password } = req.body;
-        if (typeof username !== 'string' || !/^[a-zA-Z0-9_.-]{3,40}$/.test(username) ||
-            typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-            typeof password !== 'string' || password.length < 8 || password.length > 128) {
-            req.flash('error','Use a 3–40 character username, a valid email and 8–128 character password.');
+        let { username, password, invite } = req.body;
+        const email=demoIdentity(username);
+        if (!email || !allowedInvite(invite) || typeof password !== 'string' || password.length < 12 || password.length > 128 || await User.countDocuments()>=20) {
+            req.flash('error','Use an invited fictional demo username and a unique 12–128 character demo password.');
             return res.redirect('/signup');
         }
 

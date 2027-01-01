@@ -1,7 +1,8 @@
 'use strict';
 const Listing=require('../models/listing');
 const axios=require('axios');
-const {uploadImage}=require('../cloudConfig');
+const {uploadImage,removeOwnedImage}=require('../cloudConfig');
+const sampleImage=(name)=>({url:'/demo/'+(['city','coast','country','mountain'].includes(name)?name:'country')+'.svg',filename:''});
 const ExpressError=require('../utils/ExpressError');
 const fields=(b)=>({title:b.title,description:b.description,price:b.price,location:b.location,country:b.country});
 async function geometry(b,existing) {
@@ -30,9 +31,10 @@ exports.showListing=async(req,res)=>{
 exports.createListing=async(req,res)=>{
   const b=req.body.listing;
   const geo=await geometry(b);
-  if(!req.file) throw new ExpressError(400,'A listing image is required.');
-  const image=await uploadImage(req.file);
-  await new Listing({...fields(b),image,geometry:geo,owner:req.user._id}).save();
+  if(await Listing.countDocuments({owner:req.user._id})>=10) throw new ExpressError(429,'Demo listing limit reached.');
+  const image=req.file?await uploadImage(req.file):sampleImage(b.sampleImage);
+  try{await new Listing({...fields(b),image,geometry:geo,owner:req.user._id}).save();}
+  catch(err){if(req.file)await removeOwnedImage(image);throw err;}
   req.flash('success','New Listing Created!');res.redirect('/listings');
 };
 exports.renderEditForm=async(req,res)=>{
@@ -42,12 +44,16 @@ exports.updateListing=async(req,res)=>{
   const listing=req.listing,b=req.body.listing;
   const geo=await geometry(b,listing);
   const changes={...fields(b),geometry:geo};
+  const oldImage=listing.image?.toObject?listing.image.toObject():listing.image;
   if(req.file) changes.image=await uploadImage(req.file);
+  else if(b.sampleImage) changes.image=sampleImage(b.sampleImage);
   Object.assign(listing,changes);
-  await listing.save();
+  try{await listing.save();}catch(err){if(req.file)await removeOwnedImage(changes.image);throw err;}
+  if(changes.image)await removeOwnedImage(oldImage);
   req.flash('success','Listing Updated!');res.redirect('/listings/'+listing._id);
 };
 exports.destroyListing=async(req,res)=>{
-  await Listing.findOneAndDelete({_id:req.listing._id,owner:req.user._id});
+  const deleted=await Listing.findOneAndDelete({_id:req.listing._id,owner:req.user._id});
+  if(deleted)await removeOwnedImage(deleted.image);
   req.flash('success','Listing Deleted!');res.redirect('/listings');
 };
