@@ -1,34 +1,14 @@
-const express = require("express");
-const router = express.Router();
-const wrapAsync = require("../utils/wrapAsync.js");
-const Listing = require("../models/listing.js");
-const {isLoggedIn, isOwner, validateListing} = require("../middleware.js");
-const listingController = require("../controllers/listing.js");
-const multer  = require('multer');
-const {storage} = require("../cloudConfig.js");
-const upload = multer({ storage });
-
-router.route("/")
-.get(wrapAsync(listingController.index))
- .post(isLoggedIn,validateListing,upload.single('listing[image]'),wrapAsync(listingController.createListing)
- );
-
-//new route
-router.get("/new",isLoggedIn, listingController.renderNewForm);
-
-router.route("/:id")
-.get(wrapAsync (listingController.showListing)
-)
-.put(isLoggedIn,isOwner,upload.single('listing[image]'),validateListing,wrapAsync(listingController.updateListing)
-);
-
-  //edit route
-  router.get("/:id/edit",isLoggedIn,isOwner ,wrapAsync(listingController.renderEditForm)
-);
-
-
-//DELETE ROUTE
-router.delete("/:id",isLoggedIn,isOwner,wrapAsync(listingController.destroyListing)
-);
-
-module.exports = router;
+'use strict';
+const express=require('express');
+const router=express.Router();
+const {isLoggedIn,isOwner,validateListing}=require('../middleware');
+const controller=require('../controllers/listing');
+const multer=require('multer');
+const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:3*1024*1024,fields:12,files:1,parts:13}});
+const image=upload.single('listing[image]');
+router.route('/').get(controller.index).post(isLoggedIn,image,validateListing,controller.createListing);
+router.get('/new',isLoggedIn,controller.renderNewForm);
+router.route('/:id').get(controller.showListing).put(isLoggedIn,isOwner,image,validateListing,controller.updateListing);
+router.get('/:id/edit',isLoggedIn,isOwner,controller.renderEditForm);
+router.delete('/:id',isLoggedIn,isOwner,controller.destroyListing);
+module.exports=router;

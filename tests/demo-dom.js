@@ -1,0 +1,36 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {JSDOM}=require('jsdom');
+const doc=readFileSync('public/demo/index.html','utf8'),script=readFileSync('public/demo/demo.js','utf8');
+const dom=new JSDOM(doc,{url:'https://local.test/listings',runScripts:'outside-only',beforeParse(w){w.structuredClone=structuredClone;w.fetch=()=>{throw Error('Network forbidden')};w.XMLHttpRequest=function(){throw Error('Network forbidden')};w.confirm=()=>true;}});
+const w=dom.window,d=w.document;
+const wait=()=>new Promise(r=>setTimeout(r,10));
+const click=(s)=>{const n=d.querySelector(s);assert.ok(n,s);n.click();};
+const submit=(s)=>{const n=d.querySelector(s);assert.ok(n,s);n.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));};
+const byText=(s,txt)=>{const x=[...d.querySelectorAll(s)].find(n=>n.textContent.trim()===txt);assert.ok(x,txt);return x;};
+const set=(s,v)=>{const n=d.querySelector(s);assert.ok(n,s);n.value=v;};
+const count=()=>d.querySelectorAll('.card').length;
+const saved=()=>JSON.parse(w.localStorage.getItem('wanderlust-demo-v1'));
+(async()=>{
+ w.eval(script);
+ assert.equal(count(),6);assert.match(d.querySelector('.notice').textContent,/fictional/);assert.match(d.querySelector('.photo').style.backgroundImage,/coast\.svg/);
+ byText('button','Beach').click();assert.equal(count(),2);
+ byText('button','All').click();assert.equal(count(),6);
+ set('#query','Portland');submit('#search');await wait();assert.equal(count(),1);
+ click('.card-link');await wait();assert.match(d.querySelector('h1').textContent,/Forest Valley Cabin/);
+ click('#loginBtn');assert.equal(saved().active,true);set('textarea[name="comment"]','Fictional review test');submit('main form');await wait();assert.ok(documentText().includes('Fictional review test'));
+ byText('button','Delete review').click();assert.ok(!documentText().includes('Fictional review test'));
+ click('#newListing');await wait();
+ set('[name="title"]','Sample tester cabin');set('[name="description"]','Fictional listing');set('[name="location"]','Sample City');set('[name="country"]','Sample Country');set('[name="price"]','100');
+ const image=new w.File([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jxQAAAABJRU5ErkJggg==','base64')],'demo.png',{type:'image/png'});
+ Object.defineProperty(d.querySelector('input[type=file]'),'files',{value:[image],configurable:true});submit('main form');await wait();assert.equal(d.querySelector('h1').textContent,'Sample tester cabin');assert.ok(saved().listings.some(x=>x.title==='Sample tester cabin'&&x.image.startsWith('data:image/png;base64,')));
+ byText('a','Edit listing').click();await wait();set('[name="title"]','Edited sample cabin');submit('main form');await wait();assert.equal(d.querySelector('h1').textContent,'Edited sample cabin');
+ const reloaded=new JSDOM(doc,{url:'https://local.test/listings'+w.location.hash,runScripts:'outside-only',beforeParse(x){x.structuredClone=structuredClone;x.confirm=()=>true;}});
+ reloaded.window.localStorage.setItem('wanderlust-demo-v1',w.localStorage.getItem('wanderlust-demo-v1'));reloaded.window.eval(script);assert.equal(reloaded.window.document.querySelector('h1').textContent,'Edited sample cabin');reloaded.window.close();
+ byText('button','Delete listing').click();await wait();assert.ok(!saved().listings.some(x=>x.title==='Edited sample cabin'));
+ click('#reset');await wait();assert.equal(count(),6);assert.equal(saved().active,false);
+ console.log('PASS: DOM browse/filter/search, detail, demo identity, review create/delete, listing create/edit/delete, localStorage persistence, reset and no external API calls.');
+ dom.window.close();
+})().catch(e=>{console.error(e);dom.window.close();process.exitCode=1;});
+function documentText(){return d.querySelector('main').textContent;}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wanderlust · Portfolio Demo</title>
+<link rel="stylesheet" href="/demo/demo.css">
+<script src="/demo/demo.js" defer></script>
+</head>
+<body>
+<header class="nav">
+  <a href="#/" class="brand"><span class="logo" aria-hidden="true">✳</span> Wanderlust</a>
+  <form id="search" class="search" role="search"><label class="sr-only" for="query">Search destinations</label><input type="search" id="query" placeholder="Search destinations"><button type="submit">Search</button></form>
+  <div class="nav-actions"><a href="#/create" id="newListing">Add a stay</a><button id="loginBtn" class="outline">Enter demo</button></div>
+</header>
+<div class="notice"><strong>Interactive portfolio demo</strong> · All listings, profiles and reviews are fictional. Data stays on this browser. No real accounts, reservations, payments, maps or uploads to a server.</div>
+<main id="app" tabindex="-1"></main>
+<footer>Wanderlust · Independent educational project · No affiliation with any booking platform.<button id="reset" class="textbtn">Reset demo data</button></footer>
+<template id="listing-card"><article class="card"><a class="card-link"><div class="photo"><span class="photo-label">Illustrative demo</span></div><div class="card-title"></div><div class="muted location"></div><div class="price"></div></a></article></template>
+</body>
+</html>
