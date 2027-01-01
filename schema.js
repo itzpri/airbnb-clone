@@ -1,18 +1,10 @@
-const joi = require("joi");
-module.exports.listingSchema = joi.object({
-    listing: joi.object({
-        title:joi.string().required(),
-        description:joi.string().required(),
-        location:joi.string().required(),
-        country:joi.string().required(),
-        price:joi.number().required().min(0),
-         image:joi.string().allow("",null)
-    }).required()
-});
-
-module.exports.reviewSchema = joi.object({
-    review: joi.object({
-        rating: joi.number().required().min(1).max(5),
-        comment: joi.string().required(),
-    }).required(),
-   });
+'use strict';
+const joi=require('joi');
+const nn=(max)=>joi.string().trim().min(1).max(max).required();
+module.exports.listingSchema=joi.object({listing:joi.object({
+  title:nn(120),description:nn(3000),location:nn(120),country:nn(80),
+  price:joi.number().min(0).max(10000000).required(),
+  latitude:joi.number().min(-90).max(90).empty(''),
+  longitude:joi.number().min(-180).max(180).empty('')
+}).and('latitude','longitude').required()});
+module.exports.reviewSchema=joi.object({review:joi.object({rating:joi.number().integer().min(1).max(5).required(),comment:nn(1000)}).required()});

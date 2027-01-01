@@ -24,7 +24,7 @@
 
              <div class="mb-3">
                 <label for="image" class="form-label">Upload New Image</label>
-                <input name="listing[image]" type="file" class="form-control">
+                <input name="listing[image]" type="file" class="form-control" accept="image/jpeg,image/png,image/webp">
              </div>
 
             <div class="row">
@@ -44,7 +44,7 @@
                  <input name="listing[location]" value="<%= listing.location %>" type="text" class="form-control"required>
                   <div class="invalid-feedback">Location name should be valid</div>
              </div>
-        <button class="btn btn-dark edit-btn mt-3">Edit</button>
+        <div class="row mb-3"><div class="col-md-6"><label class="form-label">Latitude (optional with approved geocoder)</label><input type="number" step="any" min="-90" max="90" name="listing[latitude]" class="form-control" value="<%= listing.geometry?.coordinates?.[1] ?? '' %>"></div><div class="col-md-6"><label class="form-label">Longitude</label><input type="number" step="any" min="-180" max="180" name="listing[longitude]" class="form-control" value="<%= listing.geometry?.coordinates?.[0] ?? '' %>"></div></div><button class="btn btn-dark edit-btn mt-3">Edit</button>
     </form>
      </div>
  </div>

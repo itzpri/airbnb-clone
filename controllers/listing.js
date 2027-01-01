@@ -1,161 +1,53 @@
-const Listing = require("../models/listing");
-const mbxGeocoding = require('@mapbox/mapbox-sdk/services/geocoding');
-const axios = require("axios");
-
-
-module.exports.index = async  (req,res) =>{
-    const allListings = await Listing.find({});
-    res.render("./listings/index.ejs",{allListings});
+'use strict';
+const Listing=require('../models/listing');
+const axios=require('axios');
+const {uploadImage}=require('../cloudConfig');
+const ExpressError=require('../utils/ExpressError');
+const fields=(b)=>({title:b.title,description:b.description,price:b.price,location:b.location,country:b.country});
+async function geometry(b,existing) {
+  if (b.latitude!==undefined && b.longitude!==undefined) return {type:'Point',coordinates:[b.longitude,b.latitude]};
+  if(existing && existing.location===b.location && existing.country===b.country && existing.geometry) return existing.geometry;
+  // No geocoder called by default. An approved, quota-managed compatible provider can be opted in.
+  if (!process.env.GEOCODER_URL) throw new ExpressError(400,'Enter valid latitude and longitude for the location.');
+  const url=new URL(process.env.GEOCODER_URL);
+  if(url.protocol!=='https:' || url.hostname==='nominatim.openstreetmap.org') throw new ExpressError(503,'A quota-managed HTTPS geocoding provider is required.');
+  const {data}=await axios.get(url.href,{params:{format:'json',q:b.location+', '+b.country,limit:1},timeout:5000,maxRedirects:0});
+  const lat=Number(data?.[0]?.lat),lon=Number(data?.[0]?.lon);
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180) throw new ExpressError(400,'Location not found. Enter coordinates manually.');
+  return {type:'Point',coordinates:[lon,lat]};
 }
-
-module.exports.renderNewForm =  (req,res) =>{
-    // console.log(req.user);
-    // if(!req.isAuthenticated()){
-    //     req.flash("error","you must be logged in to create listing!");
-    //     return req.redirect("/login");
-    // }
-    res.render("./listings/new.ejs");
-}
-
- module.exports.showListing  =async  (req,res) =>{
-    let {id} = req.params;
-    const listing = await Listing.findById(id)
-    .populate({path:"reviews",
-     populate: { path: "author",   
-     },
-    })
-    .populate("owner");
-    if(!listing){
-        req.flash("error","Listing you requested for does not exist!");
-        res.redirect("/listings");
-    }
-    console.log(listing);
-    res.render("./listings/show.ejs",{listing});
-}
-
-
-
-module.exports.createListing = async (req, res, next) => {
-
-  const location = req.body.listing.location;
-
-  // 🔹 OpenStreetMap Geocoding
-  const response = await axios.get(
-     "https://nominatim.openstreetmap.org/search",
-  {
-    params: {
-      format: "json",
-      q: location
-    },
-    headers: {
-      "User-Agent": "wanderlust-app"
-    }
-  }
-  );
-
-  if (!response.data.length) {
-    req.flash("error", "Location not found");
-    return res.redirect("/listings/new");
-  }
-
-  const lat = response.data[0].lat;
-  const lon = response.data[0].lon;
-
-  let url = req.file.path;
-  let filename = req.file.filename;
-
-  const newListing = new Listing(req.body.listing);
-
-  newListing.owner = req.user._id;
-  newListing.image = { url, filename };
-
-  // 🔹 IMPORTANT PART (Mapbox wali jagah ye aayega)
-  newListing.geometry = {
-    type: "Point",
-    coordinates: [lon, lat],  // longitude pehle
-  };
-
-  await newListing.save();
-
-  req.flash("success", "New Listing Created!");
-  res.redirect("/listings");
+exports.index=async(req,res)=>{
+  let filter={}; const q=typeof req.query.q==='string'?req.query.q.trim().slice(0,80):'';
+  if(q){const safe=q.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&');const re=new RegExp(safe,'i');filter={$or:[{title:re},{location:re},{country:re}]};}
+  const allListings=await Listing.find(filter).limit(100);res.render('listings/index.ejs',{allListings});
 };
- 
-
-module.exports.renderEditForm = async  (req,res) =>{
-    let {id} = req.params;
-    const listing = await Listing.findById(id);
-    if(!listing){
-        req.flash("error","Listing you requested for does not exist!");
-        res.redirect("/listings");
-    }
-
-    let originalImageUrl = listing.image.url;
-    originalImageUrl.replace("/upload","/upload/h_300,w_250")
-    res.render("listings/edit.ejs",{listing});
-}
-
-module.exports.updateListing = async (req, res) => {
-    let { id } = req.params;
-
-    const location = req.body.listing.location;
-
-    // Location ko coordinates mein convert karna
-    const response = await axios.get(
-        "https://nominatim.openstreetmap.org/search",
-        {
-            params: {
-                format: "json",
-                q: location
-            },
-            headers: {
-                "User-Agent": "wanderlust-app"
-            }
-        }
-    );
-
-    // Agar location nahi mili
-    if (!response.data.length) {
-        req.flash("error", "Location not found");
-        return res.redirect(`/listings/${id}/edit`);
-    }
-
-    const lat = response.data[0].lat;
-    const lon = response.data[0].lon;
-
-    // Listing update
-    let listing = await Listing.findByIdAndUpdate(
-        id,
-        { ...req.body.listing },
-        { new: true }
-    );
-
-    // NEW location ki geometry update
-    listing.geometry = {
-        type: "Point",
-        coordinates: [lon, lat]
-    };
-
-    // Agar new image upload hui hai
-    if (typeof req.file !== "undefined") {
-        let url = req.file.path;
-        let filename = req.file.filename;
-
-        listing.image = {
-            url,
-            filename
-        };
-    }
-
-    await listing.save();
-
-    req.flash("success", "Listing Updated!");
-    res.redirect(`/listings/${id}`);
+exports.renderNewForm=(_req,res)=>res.render('listings/new.ejs');
+exports.showListing=async(req,res)=>{
+  const listing=await Listing.findById(req.params.id).populate({path:'reviews',populate:{path:'author'}}).populate('owner');
+  if(!listing) return res.redirect('/listings');
+  res.render('listings/show.ejs',{listing});
 };
-
-module.exports.destroyListing = async  (req,res) =>{
-    let {id} = req.params;
-    const deleteListing = await Listing.findByIdAndDelete(id);
-    req.flash("success","Listing Deleted!");
-    res.redirect("/listings");
-}
+exports.createListing=async(req,res)=>{
+  const b=req.body.listing;
+  const geo=await geometry(b);
+  if(!req.file) throw new ExpressError(400,'A listing image is required.');
+  const image=await uploadImage(req.file);
+  await new Listing({...fields(b),image,geometry:geo,owner:req.user._id}).save();
+  req.flash('success','New Listing Created!');res.redirect('/listings');
+};
+exports.renderEditForm=async(req,res)=>{
+  res.render('listings/edit.ejs',{listing:req.listing});
+};
+exports.updateListing=async(req,res)=>{
+  const listing=req.listing,b=req.body.listing;
+  const geo=await geometry(b,listing);
+  const changes={...fields(b),geometry:geo};
+  if(req.file) changes.image=await uploadImage(req.file);
+  Object.assign(listing,changes);
+  await listing.save();
+  req.flash('success','Listing Updated!');res.redirect('/listings/'+listing._id);
+};
+exports.destroyListing=async(req,res)=>{
+  await Listing.findOneAndDelete({_id:req.listing._id,owner:req.user._id});
+  req.flash('success','Listing Deleted!');res.redirect('/listings');
+};
