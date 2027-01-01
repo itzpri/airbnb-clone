@@ -1,7 +1,7 @@
 'use strict';
 const express=require('express');
 const router=express.Router();
-const {isLoggedIn,isOwner,validateListing}=require('../middleware');
+const {isLoggedIn,isOwner,validateListing}=require('../portfolio-middleware');
 const controller=require('../controllers/listing');
 const multer=require('multer');
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:3*1024*1024,fields:12,files:1,parts:13}});
